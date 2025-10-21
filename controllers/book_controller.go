@@ -4,7 +4,9 @@ import (
 	"book-api/dtos"
 	"book-api/models"
 	"book-api/services"
+	"errors"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 	"net/http"
 )
 
@@ -54,11 +56,9 @@ func (bookController *BookController) GetBook(c *gin.Context) {
 }
 
 func (bookController *BookController) UpdateBook(c *gin.Context) {
-
 	bookId := c.Param("id")
 
 	var updatedBook models.Book
-
 	if err := c.ShouldBindJSON(&updatedBook); err != nil {
 		dtos.ResponseJSON(c, http.StatusBadRequest, "Invalid request body", nil)
 		return
@@ -67,18 +67,26 @@ func (bookController *BookController) UpdateBook(c *gin.Context) {
 	book, err := bookController.Service.UpdateBook(bookId, &updatedBook)
 
 	if err != nil {
-		dtos.ResponseJSON(c, http.StatusInternalServerError, "Failed to update book", nil)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			dtos.ResponseJSON(c, http.StatusNotFound, "Book not found", nil)
+		} else {
+			dtos.ResponseJSON(c, http.StatusInternalServerError, "Failed to update book", nil)
+		}
 		return
 	}
-
 	dtos.ResponseJSON(c, http.StatusOK, "Book updated successfully", book)
 }
 
 func (bookController *BookController) DeleteBook(c *gin.Context) {
 	bookId := c.Param("id")
 
-	if err := bookController.Service.DeleteBook(bookId); err != nil {
-		dtos.ResponseJSON(c, http.StatusNotFound, "Book not found", nil)
+	err := bookController.Service.DeleteBook(bookId)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			dtos.ResponseJSON(c, http.StatusNotFound, "Book not found", nil)
+		} else {
+			dtos.ResponseJSON(c, http.StatusInternalServerError, "Failed to update book", nil)
+		}
 		return
 	}
 

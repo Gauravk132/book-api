@@ -60,5 +60,11 @@ func (defaultBookService *DefaultBookService) UpdateBook(id string, updatedBook 
 }
 
 func (defaultBookService *DefaultBookService) DeleteBook(bookId string) error {
-	return defaultBookService.db.Delete(&models.Book{}, bookId).Error
+	book, err := defaultBookService.GetBookById(bookId)
+
+	if err != nil {
+		return err
+	}
+
+	return defaultBookService.db.Delete(book).Error
 }
